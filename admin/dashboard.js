@@ -182,7 +182,9 @@ const navigationLinks = document.querySelectorAll(
 
 const managementSections = {
     products: document.getElementById("products"),
-    categories: document.getElementById("categories")
+    categories: document.getElementById("categories"),
+    "ai-products": document.getElementById("ai-products"),
+    inventory: document.getElementById("inventory")
 };
 
 function showManagementSection(view) {
@@ -208,7 +210,7 @@ function showManagementSection(view) {
     });
 
     // Close mobile sidebar after selection
-    sidebar.classList.remove("active");
+    sidebar.classList.remove("show");
 }
 
 navigationLinks.forEach(link => {
@@ -492,6 +494,638 @@ let selectedImage = null;
 
 let editingProductId = null;
 let existingImageUrl = null;
+
+
+/* =========================================
+   BLESSING PHARMA AI DATABASE
+========================================= */
+
+let aiProducts = [];
+let aiInventory = [];
+
+const aiProductTableBody = $("aiProductTableBody");
+const aiProductSearch = $("aiProductSearch");
+const aiCategoryFilter = $("aiCategoryFilter");
+
+const inventoryTableBody = $("inventoryTableBody");
+const inventorySearch = $("inventorySearch");
+const inventoryStatusFilter = $("inventoryStatusFilter");
+const inventoryBranchFilter = $("inventoryBranchFilter");
+
+/*
+ * Supabase commonly limits a response to 1,000 rows.
+ * Fetch in batches so all 2,093 products can load.
+ */
+async function loadAllRows(tableName, selectFields, orderColumn) {
+
+    const batchSize = 500;
+    let allRows = [];
+    let start = 0;
+
+    while (true) {
+
+        const { data, error } = await supabaseClient
+            .from(tableName)
+            .select(selectFields)
+            .order(orderColumn, { ascending: true })
+            .range(start, start + batchSize - 1);
+
+        if (error) throw error;
+
+        allRows = allRows.concat(data || []);
+
+        if (!data || data.length < batchSize) {
+            break;
+        }
+
+        start += batchSize;
+    }
+
+    return allRows;
+}
+
+
+/* LOAD AI PRODUCTS */
+
+async function loadAIProducts() {
+
+    aiProductTableBody.innerHTML = `
+        <tr>
+            <td colspan="6" style="text-align:center;">
+                Loading AI products...
+            </td>
+        </tr>
+    `;
+
+    aiProducts = await loadAllRows(
+        "ai_products",
+        "id, item_code, product_name, retail_price, category, brand, specifications, is_active",
+        "item_code"
+    );
+
+    renderAIProducts();
+    updateAISummary();
+    populateAICategoryFilter();
+}
+
+
+/* AI PRODUCT SUMMARY */
+
+function updateAISummary() {
+
+    $("aiTotalProducts").textContent = aiProducts.length;
+
+    $("aiPricedProducts").textContent =
+        aiProducts.filter(product =>
+            product.retail_price !== null &&
+            product.retail_price !== undefined
+        ).length;
+
+    $("aiUncategorizedProducts").textContent =
+        aiProducts.filter(product =>
+            !product.category || !product.category.trim()
+        ).length;
+}
+
+
+/* AI CATEGORY FILTER */
+
+function populateAICategoryFilter() {
+
+    const previousValue = aiCategoryFilter.value;
+
+    const categories = [
+        ...new Set(
+            aiProducts
+                .map(product => (product.category || "").trim())
+                .filter(Boolean)
+        )
+    ].sort((a, b) => a.localeCompare(b));
+
+    aiCategoryFilter.innerHTML =
+        '<option value="all">All Categories</option>';
+
+    categories.forEach(category => {
+
+        const option = document.createElement("option");
+
+        option.value = category;
+        option.textContent = category;
+
+        aiCategoryFilter.appendChild(option);
+    });
+
+    aiCategoryFilter.value =
+        categories.includes(previousValue) ? previousValue : "all";
+}
+
+
+/* DISPLAY AI PRODUCTS */
+
+function renderAIProducts() {
+
+    if (!aiProductTableBody) return;
+
+    const search = aiProductSearch.value.trim().toLowerCase();
+    const selectedCategory = aiCategoryFilter.value;
+
+    const filtered = aiProducts.filter(product => {
+
+        const matchesSearch =
+            (product.item_code || "").toLowerCase().includes(search) ||
+            (product.product_name || "").toLowerCase().includes(search) ||
+            (product.brand || "").toLowerCase().includes(search);
+
+        const matchesCategory =
+            selectedCategory === "all" ||
+            product.category === selectedCategory;
+
+        return matchesSearch && matchesCategory;
+    });
+
+    aiProductTableBody.innerHTML = "";
+
+    $("aiProductEmptyMessage").hidden = filtered.length > 0;
+
+    filtered.forEach(product => {
+
+        const row = document.createElement("tr");
+
+        const price = product.retail_price === null
+            ? "—"
+            : "₱" + Number(product.retail_price).toLocaleString(
+                "en-PH",
+                { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            );
+
+        row.innerHTML = `
+            <td>${escapeHTML(product.item_code)}</td>
+            <td class="product-name">${escapeHTML(product.product_name)}</td>
+            <td>${price}</td>
+            <td>${escapeHTML(product.category || "Uncategorized")}</td>
+            <td>${escapeHTML(product.brand || "—")}</td>
+            <td>
+                <button
+                    type="button"
+                    class="ai-action-btn"
+                    data-ai-edit="${escapeHTML(product.id)}">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+            </td>
+        `;
+
+        aiProductTableBody.appendChild(row);
+    });
+}
+
+
+/* ADD OR EDIT AI PRODUCT */
+
+async function editAIProduct(product = null) {
+
+    const itemCode = prompt(
+        "Item Code:",
+        product ? product.item_code : ""
+    );
+
+    if (itemCode === null) return;
+
+    const name = prompt(
+        "Product Name:",
+        product ? product.product_name : ""
+    );
+
+    if (name === null) return;
+
+    const priceInput = prompt(
+        "Retail Price (leave blank if unknown):",
+        product && product.retail_price !== null
+            ? product.retail_price
+            : ""
+    );
+
+    if (priceInput === null) return;
+
+    const category = prompt(
+        "Category:",
+        product ? product.category || "" : ""
+    );
+
+    if (category === null) return;
+
+    const brand = prompt(
+        "Brand:",
+        product ? product.brand || "" : ""
+    );
+
+    if (brand === null) return;
+
+    const specifications = prompt(
+        "Specifications:",
+        product ? product.specifications || "" : ""
+    );
+
+    if (specifications === null) return;
+
+    const cleanCode = itemCode.trim();
+    const cleanName = name.trim();
+
+    if (!cleanCode || !cleanName) {
+        alert("Item Code and Product Name are required.");
+        return;
+    }
+
+    let retailPrice = null;
+
+    if (priceInput.trim() !== "") {
+
+        retailPrice = Number(priceInput);
+
+        if (!Number.isFinite(retailPrice) || retailPrice < 0) {
+            alert("Please enter a valid non-negative retail price.");
+            return;
+        }
+    }
+
+    const duplicate = aiProducts.find(item =>
+        item.item_code.toLowerCase() === cleanCode.toLowerCase() &&
+        item.id !== (product ? product.id : null)
+    );
+
+    if (duplicate) {
+        alert("That item code already exists.");
+        return;
+    }
+
+    const productData = {
+        item_code: cleanCode,
+        product_name: cleanName,
+        retail_price: retailPrice,
+        category: category.trim() || null,
+        brand: brand.trim() || null,
+        specifications: specifications.trim() || null,
+        updated_at: new Date().toISOString()
+    };
+
+    try {
+
+        if (product) {
+
+            const { error } = await supabaseClient
+                .from("ai_products")
+                .update(productData)
+                .eq("id", product.id);
+
+            if (error) throw error;
+
+        } else {
+
+            const { error } = await supabaseClient
+                .from("ai_products")
+                .insert({
+                    ...productData,
+                    is_active: true
+                });
+
+            if (error) throw error;
+        }
+
+        alert(
+            product
+                ? "AI product updated successfully."
+                : "AI product added successfully."
+        );
+
+        await loadAIProducts();
+        await loadInventory();
+
+    } catch (error) {
+
+        console.error("AI product save error:", error);
+
+        alert(
+            error.message || "Unable to save AI product."
+        );
+    }
+}
+
+
+/* AI PRODUCT BUTTONS */
+
+$("addAIProductButton").addEventListener("click", () => {
+    editAIProduct();
+});
+
+aiProductTableBody.addEventListener("click", event => {
+
+    const button = event.target.closest("[data-ai-edit]");
+
+    if (!button) return;
+
+    const product = aiProducts.find(item =>
+        item.id === button.dataset.aiEdit
+    );
+
+    if (product) editAIProduct(product);
+});
+
+aiProductSearch.addEventListener("input", renderAIProducts);
+aiCategoryFilter.addEventListener("change", renderAIProducts);
+
+
+/* =========================================
+   AI INVENTORY MANAGEMENT
+========================================= */
+
+/* LOAD BRANCH INVENTORY */
+
+async function loadInventory() {
+
+    const branchCode = inventoryBranchFilter.value || "main";
+    const branch = getBranch(branchCode);
+
+    if (!branch) {
+        throw new Error("Selected inventory branch was not found.");
+    }
+
+    inventoryTableBody.innerHTML = `
+        <tr>
+            <td colspan="7" style="text-align:center;">
+                Loading inventory...
+            </td>
+        </tr>
+    `;
+
+    const allInventory = await loadAllRows(
+        "ai_product_inventory",
+        "id, product_id, branch_id, stock_quantity, low_stock_threshold, last_counted_at, updated_at",
+        "product_id"
+    );
+
+    aiInventory = allInventory.filter(item =>
+        item.branch_id === branch.id
+    );
+
+    renderInventory();
+    updateInventorySummary();
+}
+
+
+/* DETERMINE STOCK STATUS */
+
+function getInventoryStatus(item) {
+
+    if (item.stock_quantity === null ||
+        item.stock_quantity === undefined) {
+        return "uncounted";
+    }
+
+    if (Number(item.stock_quantity) === 0) {
+        return "out_of_stock";
+    }
+
+    if (Number(item.stock_quantity) <= Number(item.low_stock_threshold ?? 5)) {
+        return "low_stock";
+    }
+
+    return "in_stock";
+}
+
+
+/* INVENTORY SUMMARY */
+
+function updateInventorySummary() {
+
+    const total = aiInventory.length;
+
+    const uncounted = aiInventory.filter(item =>
+        getInventoryStatus(item) === "uncounted"
+    ).length;
+
+    const lowOrOut = aiInventory.filter(item => {
+        const status = getInventoryStatus(item);
+        return status === "low_stock" || status === "out_of_stock";
+    }).length;
+
+    $("inventoryTotalProducts").textContent = total;
+    $("inventoryUncountedProducts").textContent = uncounted;
+    $("inventoryLowStockProducts").textContent = lowOrOut;
+}
+
+
+/* DISPLAY INVENTORY */
+
+function renderInventory() {
+
+    if (!inventoryTableBody) return;
+
+    const search = inventorySearch.value.trim().toLowerCase();
+    const filter = inventoryStatusFilter.value;
+
+    const productMap = new Map(
+        aiProducts.map(product => [product.id, product])
+    );
+
+    const filtered = aiInventory.filter(item => {
+
+        const product = productMap.get(item.product_id);
+
+        if (!product) return false;
+
+        const matchesSearch =
+            (product.item_code || "").toLowerCase().includes(search) ||
+            (product.product_name || "").toLowerCase().includes(search);
+
+        const status = getInventoryStatus(item);
+
+        const matchesStatus =
+            filter === "all" || filter === status;
+
+        return matchesSearch && matchesStatus;
+    });
+
+    inventoryTableBody.innerHTML = "";
+
+    $("inventoryEmptyMessage").hidden = filtered.length > 0;
+
+    filtered.forEach(item => {
+
+        const product = productMap.get(item.product_id);
+        const status = getInventoryStatus(item);
+
+        const statusLabels = {
+            uncounted: "Uncounted",
+            in_stock: "In Stock",
+            low_stock: "Low Stock",
+            out_of_stock: "Out of Stock"
+        };
+
+        const statusClasses = {
+            uncounted: "uncounted",
+            in_stock: "in-stock",
+            low_stock: "low-stock",
+            out_of_stock: "out-of-stock"
+        };
+
+        const price = product.retail_price === null
+            ? "—"
+            : "₱" + Number(product.retail_price).toFixed(2);
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${escapeHTML(product.item_code)}</td>
+            <td class="product-name">${escapeHTML(product.product_name)}</td>
+            <td>${price}</td>
+
+            <td>
+                <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    class="inventory-quantity-input"
+                    data-stock-id="${item.id}"
+                    value="${item.stock_quantity ?? ""}"
+                    placeholder="Uncounted"
+                    aria-label="Stock quantity">
+            </td>
+
+            <td>
+                <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    class="inventory-threshold-input"
+                    data-threshold-id="${item.id}"
+                    value="${item.low_stock_threshold ?? 5}"
+                    aria-label="Low stock threshold">
+            </td>
+
+            <td>
+                <span class="stock-status ${statusClasses[status]}">
+                    ${statusLabels[status]}
+                </span>
+            </td>
+
+            <td>
+                <button
+                    type="button"
+                    class="inventory-save-btn"
+                    data-inventory-save="${item.id}">
+                    <i class="fas fa-save"></i> Save
+                </button>
+            </td>
+        `;
+
+        inventoryTableBody.appendChild(row);
+    });
+}
+
+
+/* SAVE INVENTORY QUANTITY AND THRESHOLD */
+
+inventoryTableBody.addEventListener("click", async event => {
+
+    const button = event.target.closest("[data-inventory-save]");
+
+    if (!button) return;
+
+    const inventoryId = button.dataset.inventorySave;
+
+    const quantityInput = inventoryTableBody.querySelector(
+        `[data-stock-id="${inventoryId}"]`
+    );
+
+    const thresholdInput = inventoryTableBody.querySelector(
+        `[data-threshold-id="${inventoryId}"]`
+    );
+
+    const quantityText = quantityInput.value.trim();
+    const thresholdText = thresholdInput.value.trim();
+
+    const quantity = quantityText === ""
+        ? null
+        : Number(quantityText);
+
+    const threshold = thresholdText === ""
+        ? 5
+        : Number(thresholdText);
+
+    if (
+        (quantity !== null &&
+            (!Number.isInteger(quantity) || quantity < 0)) ||
+        !Number.isInteger(threshold) ||
+        threshold < 0
+    ) {
+        alert("Enter valid non-negative whole numbers.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Saving...";
+
+    try {
+
+        const updateData = {
+            stock_quantity: quantity,
+            low_stock_threshold: threshold,
+            last_counted_at: quantity === null
+                ? null
+                : new Date().toISOString(),
+            updated_at: new Date().toISOString()
+        };
+
+        const { error } = await supabaseClient
+            .from("ai_product_inventory")
+            .update(updateData)
+            .eq("id", inventoryId);
+
+        if (error) throw error;
+
+        const index = aiInventory.findIndex(item =>
+            item.id === inventoryId
+        );
+
+        if (index !== -1) {
+            aiInventory[index] = {
+                ...aiInventory[index],
+                ...updateData
+            };
+        }
+
+        renderInventory();
+        updateInventorySummary();
+
+    } catch (error) {
+
+        console.error("Inventory update error:", error);
+
+        alert(
+            error.message || "Unable to update inventory."
+        );
+
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-save"></i> Save';
+    }
+});
+
+
+/* INVENTORY SEARCH AND FILTER */
+
+inventorySearch.addEventListener("input", renderInventory);
+
+inventoryStatusFilter.addEventListener("change", renderInventory);
+
+inventoryBranchFilter.addEventListener("change", async () => {
+
+    try {
+        await loadInventory();
+    } catch (error) {
+        console.error("Inventory loading error:", error);
+        alert(error.message || "Unable to load inventory.");
+    }
+});
+
 
 
     /* =========================================
@@ -1473,8 +2107,8 @@ productForm.addEventListener("submit", async event => {
     ========================================= */
 
     menuToggle.addEventListener("click", () => {
-        sidebar.classList.toggle("active");
-    });
+    sidebar.classList.toggle("show");
+});
 
 
     /* =========================================
@@ -1509,6 +2143,18 @@ productForm.addEventListener("submit", async event => {
     await loadBranches();
     await loadCategories();
     await loadProducts();
+
+    // Load the separate Blessing Pharma AI database
+    try {
+        await loadAIProducts();
+        await loadInventory();
+    } catch (aiError) {
+        console.error("AI database loading error:", aiError);
+        alert(
+            "The public dashboard loaded, but the AI database could not be loaded: " +
+            aiError.message
+        );
+    }
 
 } catch (error) {
 

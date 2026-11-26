@@ -24,6 +24,7 @@
             </div>
 
             <nav class="sidebar-nav">
+
     <a href="#" class="active" data-view="products">
         <i class="fas fa-box"></i>
         <span>Product Management</span>
@@ -33,6 +34,17 @@
         <i class="fas fa-tags"></i>
         <span>Category Management</span>
     </a>
+
+    <a href="#" data-view="ai-products">
+        <i class="fas fa-database"></i>
+        <span>AI Product Database</span>
+    </a>
+
+    <a href="#" data-view="inventory">
+        <i class="fas fa-warehouse"></i>
+        <span>Inventory Management</span>
+    </a>
+
 </nav>
 
             <div class="sidebar-bottom">
@@ -105,6 +117,8 @@
                 </div>
 
             </section>
+
+            
 
 
 <!-- CATEGORY MANAGEMENT -->
@@ -356,6 +370,165 @@
     </div>
 
     <p id="emptyMessage" hidden>No products found.</p>
+
+</section>
+
+<!-- AI PRODUCT DATABASE -->
+<section class="management-section ai-products-section"
+         id="ai-products"
+         hidden>
+
+    <div class="section-header">
+        <div>
+            <h2>AI Product Database</h2>
+            <p>Manage POS products used by Blessing Pharma AI.</p>
+        </div>
+
+        <button type="button" class="add-product-btn" id="addAIProductButton">
+            <i class="fas fa-plus"></i> Add AI Product
+        </button>
+    </div>
+
+    <div class="ai-database-summary">
+        <div class="summary-card">
+            <div>
+                <p>Total AI Products</p>
+                <h2 id="aiTotalProducts">0</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <p>Products with Prices</p>
+                <h2 id="aiPricedProducts">0</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <p>Uncategorized Products</p>
+                <h2 id="aiUncategorizedProducts">0</h2>
+            </div>
+        </div>
+    </div>
+
+    <div class="product-toolbar">
+        <input
+            type="search"
+            id="aiProductSearch"
+            placeholder="Search item code or product name..."
+        >
+
+        <select id="aiCategoryFilter">
+            <option value="all">All Categories</option>
+        </select>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item Code</th>
+                    <th>Product Name</th>
+                    <th>Retail Price</th>
+                    <th>Category</th>
+                    <th>Brand</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="aiProductTableBody"></tbody>
+        </table>
+    </div>
+
+    <p id="aiProductEmptyMessage" hidden>
+        No AI products found.
+    </p>
+
+</section>
+
+
+<!-- AI INVENTORY MANAGEMENT -->
+<section class="management-section inventory-section"
+         id="inventory"
+         hidden>
+
+    <div class="section-header">
+        <div>
+            <h2>Inventory Management</h2>
+            <p>Track stock quantities for each branch.</p>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="inventoryBranchFilter">Select Branch</label>
+        <select id="inventoryBranchFilter">
+            <option value="main">Main Branch</option>
+        </select>
+    </div>
+
+    <div class="ai-database-summary">
+
+        <div class="summary-card">
+            <div>
+                <p>Total Products</p>
+                <h2 id="inventoryTotalProducts">0</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <p>Uncounted Stock</p>
+                <h2 id="inventoryUncountedProducts">0</h2>
+            </div>
+        </div>
+
+        <div class="summary-card">
+            <div>
+                <p>Low / Out of Stock</p>
+                <h2 id="inventoryLowStockProducts">0</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="product-toolbar">
+        <input
+            type="search"
+            id="inventorySearch"
+            placeholder="Search item code or product name..."
+        >
+
+        <select id="inventoryStatusFilter">
+            <option value="all">All Stock Statuses</option>
+            <option value="uncounted">Uncounted</option>
+            <option value="in_stock">In Stock</option>
+            <option value="low_stock">Low Stock</option>
+            <option value="out_of_stock">Out of Stock</option>
+        </select>
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Item Code</th>
+                    <th>Product Name</th>
+                    <th>Retail Price</th>
+                    <th>Stock Quantity</th>
+                    <th>Low Stock Threshold</th>
+                    <th>Stock Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="inventoryTableBody"></tbody>
+        </table>
+    </div>
+
+    <p id="inventoryEmptyMessage" hidden>
+        No inventory records found.
+    </p>
 
 </section>
 

@@ -793,6 +793,225 @@ td {
     font-weight: 600;
 }
 
+
+/* =================================
+   AI PRODUCT DATABASE
+================================= */
+
+.ai-products-section,
+.inventory-section {
+    background: #fff;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.ai-products-section .section-header,
+.inventory-section .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.ai-products-section .section-header h2,
+.inventory-section .section-header h2 {
+    color: var(--dark-green);
+    font-size: 20px;
+    margin-bottom: 6px;
+}
+
+.ai-products-section .section-header p,
+.inventory-section .section-header p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ai-database-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 25px;
+}
+
+.ai-database-summary .summary-card {
+    min-width: 0;
+    padding: 20px;
+}
+
+.ai-database-summary .summary-card h2 {
+    color: var(--dark-green);
+    font-size: 24px;
+}
+
+.ai-database-summary .summary-card p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ai-products-section .product-toolbar,
+.inventory-section .product-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+.ai-products-section .product-toolbar input,
+.ai-products-section .product-toolbar select,
+.inventory-section .product-toolbar input,
+.inventory-section .product-toolbar select {
+    min-height: 42px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 14px;
+    background: white;
+    color: var(--text);
+}
+
+.ai-products-section .product-toolbar input,
+.inventory-section .product-toolbar input {
+    width: 320px;
+    max-width: 100%;
+}
+
+.ai-products-section .product-toolbar select,
+.inventory-section .product-toolbar select {
+    min-width: 180px;
+}
+
+.ai-products-section .table-container,
+.inventory-section .table-container {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ai-products-section table,
+.inventory-section table {
+    min-width: 850px;
+}
+
+.ai-products-section th,
+.inventory-section th {
+    white-space: nowrap;
+}
+
+.ai-products-section td,
+.inventory-section td {
+    vertical-align: middle;
+}
+
+.ai-products-section .ai-action-btn,
+.inventory-section .inventory-save-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 8px 12px;
+    background: #e8f4ee;
+    color: var(--green);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ai-products-section .ai-action-btn:hover,
+.inventory-section .inventory-save-btn:hover {
+    background: var(--green);
+    color: white;
+}
+
+.inventory-section > .form-group {
+    max-width: 350px;
+    margin-bottom: 22px;
+}
+
+.inventory-section > .form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: white;
+    font: inherit;
+}
+
+.stock-status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.stock-status.uncounted {
+    background: #f0f1f2;
+    color: #626b70;
+}
+
+.stock-status.in-stock {
+    background: #e5f5ea;
+    color: #21834a;
+}
+
+.stock-status.low-stock {
+    background: #fff4d6;
+    color: #946200;
+}
+
+.stock-status.out-of-stock {
+    background: #fceaea;
+    color: #c34343;
+}
+
+.inventory-quantity-input,
+.inventory-threshold-input {
+    width: 90px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font: inherit;
+}
+
+#aiProductEmptyMessage,
+#inventoryEmptyMessage {
+    padding: 22px;
+    text-align: center;
+    color: var(--muted);
+}
+
+@media (max-width: 650px) {
+    .ai-products-section,
+    .inventory-section {
+        padding: 17px;
+    }
+
+    .ai-database-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-products-section .section-header .add-product-btn {
+        width: 100%;
+    }
+
+    .ai-products-section .product-toolbar,
+    .inventory-section .product-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .ai-products-section .product-toolbar input,
+    .ai-products-section .product-toolbar select,
+    .inventory-section .product-toolbar input,
+    .inventory-section .product-toolbar select {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+
 @media (max-width: 600px) {
     .category-section {
         padding: 17px;
