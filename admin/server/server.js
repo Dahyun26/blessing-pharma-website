@@ -10,7 +10,7 @@ const ADMIN_DIR = path.join(__dirname, "..");
 
 app.disable("x-powered-by");
 
-// Allow only localhost and the office LAN (192.168.0.0/24).
+// Allow localhost and the authorized office networks.
 app.use((req, res, next) => {
     const clientIP = (req.socket.remoteAddress || "")
         .replace(/^::ffff:/, "");
@@ -20,9 +20,11 @@ app.use((req, res, next) => {
         clientIP === "::1";
 
     const isOfficeLAN =
-        clientIP.startsWith("192.168.0.");
+        clientIP.startsWith("192.168.0.") ||
+        clientIP.startsWith("192.168.1.");
 
     if (!isLocal && !isOfficeLAN) {
+        console.log("Blocked connection from:", clientIP);
         return res.status(403).send("Access denied. Office network only.");
     }
 
@@ -65,6 +67,6 @@ app.listen(PORT, "0.0.0.0", () => {
     console.log("BLESSING PHARMA ADMIN SERVER");
     console.log("-----------------------------------");
     console.log(`Local: http://localhost:${PORT}/login.html`);
-    console.log(`Office: http://192.168.0.102:${PORT}/login.html`);
+    console.log(`Office: http://192.168.0.103:${PORT}/login.html`);
     console.log("-----------------------------------");
 });
