@@ -545,6 +545,7 @@ async function loadAllRows(tableName, selectFields, orderColumn) {
 }
 
 
+
 /* LOAD AI PRODUCTS */
 
 async function loadAIProducts() {
@@ -557,16 +558,58 @@ async function loadAIProducts() {
         </tr>
     `;
 
+    // Load existing AI products
     aiProducts = await loadAllRows(
         "ai_products",
         "id, item_code, product_name, retail_price, category, brand, specifications, is_active",
         "item_code"
     );
 
+    // Load ALL Standard Cost records in batches
+let costRecords = [];
+
+try {
+
+    costRecords = await loadAllRows(
+        "ai_product_costs",
+        "item_code, standard_cost",
+        "item_code"
+    );
+
+} catch (error) {
+
+    console.error("Error loading Standard Costs:", error);
+
+    alert("Unable to load Standard Costs. Please check your admin access.");
+
+    return;
+}
+
+    // Match Standard Cost using item_code
+    const costMap = new Map(
+        (costRecords || []).map(record => [
+            String(record.item_code).trim().toUpperCase(),
+            record.standard_cost
+        ])
+    );
+
+    // Attach Standard Cost to each AI product
+    aiProducts = aiProducts.map(product => ({
+        ...product,
+        standard_cost:
+            costMap.get(String(product.item_code).trim().toUpperCase()) ?? null
+    }));
+
+    console.log(
+    "MID THIGH PRODUCT:",
+    aiProducts.find(p => p.item_code === "010029026680")
+);
+
     renderAIProducts();
     updateAISummary();
     populateAICategoryFilter();
 }
+
 
 
 /* AI PRODUCT SUMMARY */
@@ -620,6 +663,7 @@ function populateAICategoryFilter() {
 }
 
 
+
 /* DISPLAY AI PRODUCTS */
 
 function renderAIProducts() {
@@ -651,19 +695,42 @@ function renderAIProducts() {
 
         const row = document.createElement("tr");
 
-        const price = product.retail_price === null
-            ? "—"
-            : "₱" + Number(product.retail_price).toLocaleString(
+        const formatPrice = value => {
+            if (value === null || value === undefined || value === "") {
+                return "—";
+            }
+
+            return "₱" + Number(value).toLocaleString(
                 "en-PH",
-                { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }
             );
+        };
+
+        const price = formatPrice(product.retail_price);
+        const standardCost = formatPrice(product.standard_cost);
 
         row.innerHTML = `
             <td>${escapeHTML(product.item_code)}</td>
-            <td class="product-name">${escapeHTML(product.product_name)}</td>
+
+            <td class="product-name">
+                ${escapeHTML(product.product_name)}
+            </td>
+
             <td>${price}</td>
-            <td>${escapeHTML(product.category || "Uncategorized")}</td>
+
+            <td class="standard-cost-value">
+                ${standardCost}
+            </td>
+
+            <td>
+                ${escapeHTML(product.category || "Uncategorized")}
+            </td>
+
             <td>${escapeHTML(product.brand || "—")}</td>
+
             <td>
                 <button
                     type="button"
@@ -679,96 +746,161 @@ function renderAIProducts() {
 }
 
 
-/* ADD OR EDIT AI PRODUCT */
+/* AI PRODUCT MODAL */
 
-async function editAIProduct(product = null) {
+let editingAIProduct = null;
 
-    const itemCode = prompt(
-        "Item Code:",
-        product ? product.item_code : ""
-    );
+function editAIProduct(product = null) {
 
-    if (itemCode === null) return;
+    editingAIProduct = product;
 
-    const name = prompt(
-        "Product Name:",
-        product ? product.product_name : ""
-    );
+    document.getElementById("aiProductModalTitle").textContent =
+        product ? "Edit AI Product" : "Add AI Product";
 
-    if (name === null) return;
+    document.getElementById("saveAIProductButton").textContent =
+        product ? "Save Changes" : "Add Product";
 
-    const priceInput = prompt(
-        "Retail Price (leave blank if unknown):",
-        product && product.retail_price !== null
-            ? product.retail_price
-            : ""
-    );
+    document.getElementById("editAIItemCode").value =
+        product?.item_code || "";
 
-    if (priceInput === null) return;
+    document.getElementById("editAIProductName").value =
+        product?.product_name || "";
 
-    const category = prompt(
-        "Category:",
-        product ? product.category || "" : ""
-    );
+    document.getElementById("editAIRetailPrice").value =
+        product?.retail_price ?? "";
 
-    if (category === null) return;
+    document.getElementById("editAIStandardCost").value =
+        product?.standard_cost ?? "";
 
-    const brand = prompt(
-        "Brand:",
-        product ? product.brand || "" : ""
-    );
+    document.getElementById("editAICategory").value =
+        product?.category || "";
 
-    if (brand === null) return;
+    document.getElementById("editAIBrand").value =
+        product?.brand || "";
 
-    const specifications = prompt(
-        "Specifications:",
-        product ? product.specifications || "" : ""
-    );
+    document.getElementById("editAISpecifications").value =
+        product?.specifications || "";
 
-    if (specifications === null) return;
+    document.getElementById("aiProductModal").hidden = false;
+}
 
-    const cleanCode = itemCode.trim();
-    const cleanName = name.trim();
+function closeAIProductModal() {
+    document.getElementById("aiProductModal").hidden = true;
+    document.getElementById("aiProductForm").reset();
+    editingAIProduct = null;
+}
 
-    if (!cleanCode || !cleanName) {
+
+/* SAVE AI PRODUCT FROM MODAL */
+
+async function saveAIProductFromModal(event) {
+
+    event.preventDefault();
+
+    const itemCode = document.getElementById("editAIItemCode").value.trim();
+    const name = document.getElementById("editAIProductName").value.trim();
+
+    const priceInput = document.getElementById("editAIRetailPrice").value.trim();
+    const costInput = document.getElementById("editAIStandardCost").value.trim();
+
+    const category = document.getElementById("editAICategory").value.trim();
+    const brand = document.getElementById("editAIBrand").value.trim();
+    const specifications = document.getElementById("editAISpecifications").value.trim();
+
+    const product = editingAIProduct;
+    const originalCode = product ? product.item_code : null;
+
+    if (!itemCode || !name) {
         alert("Item Code and Product Name are required.");
         return;
     }
 
     let retailPrice = null;
 
-    if (priceInput.trim() !== "") {
-
+    if (priceInput !== "") {
         retailPrice = Number(priceInput);
 
         if (!Number.isFinite(retailPrice) || retailPrice < 0) {
-            alert("Please enter a valid non-negative retail price.");
+            alert("Please enter a valid non-negative Retail Price.");
+            return;
+        }
+    }
+
+    let standardCost = null;
+
+    if (costInput !== "") {
+        standardCost = Number(costInput);
+
+        if (!Number.isFinite(standardCost) || standardCost < 0) {
+            alert("Please enter a valid non-negative Standard Cost.");
             return;
         }
     }
 
     const duplicate = aiProducts.find(item =>
-        item.item_code.toLowerCase() === cleanCode.toLowerCase() &&
+        String(item.item_code).trim().toLowerCase() === itemCode.toLowerCase() &&
         item.id !== (product ? product.id : null)
     );
 
     if (duplicate) {
-        alert("That item code already exists.");
+        alert("That Item Code already exists.");
         return;
     }
 
     const productData = {
-        item_code: cleanCode,
-        product_name: cleanName,
+        item_code: itemCode,
+        product_name: name,
         retail_price: retailPrice,
-        category: category.trim() || null,
-        brand: brand.trim() || null,
-        specifications: specifications.trim() || null,
+        category: category || null,
+        brand: brand || null,
+        specifications: specifications || null,
         updated_at: new Date().toISOString()
     };
 
+    const saveButton = document.getElementById("saveAIProductButton");
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
     try {
 
+        // Find the existing Standard Cost record when editing
+        let existingCost = null;
+
+        if (product) {
+
+            const { data, error } = await supabaseClient
+                .from("ai_product_costs")
+                .select("item_code, standard_cost")
+                .eq("item_code", originalCode)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            existingCost = data;
+        }
+
+        // Check whether the new Item Code already has a cost record
+        if (!product || itemCode !== originalCode) {
+
+            const { data, error } = await supabaseClient
+                .from("ai_product_costs")
+                .select("item_code")
+                .eq("item_code", itemCode)
+                .maybeSingle();
+
+            if (error) throw error;
+
+            if (data) {
+                alert(
+                    "This Item Code already has a Standard Cost record. " +
+                    "Please resolve the existing record before using this code."
+                );
+                return;
+            }
+        }
+
+        // Save AI product
         if (product) {
 
             const { error } = await supabaseClient
@@ -790,11 +922,47 @@ async function editAIProduct(product = null) {
             if (error) throw error;
         }
 
+        // Save Standard Cost separately
+        if (existingCost) {
+
+            const costUpdate = {
+                item_code: itemCode,
+                product_name: name,
+                updated_at: new Date().toISOString()
+            };
+
+            // Blank Standard Cost means preserve existing value
+            if (standardCost !== null) {
+                costUpdate.standard_cost = standardCost;
+            }
+
+            const { error } = await supabaseClient
+                .from("ai_product_costs")
+                .update(costUpdate)
+                .eq("item_code", originalCode);
+
+            if (error) throw error;
+
+        } else if (standardCost !== null) {
+
+            const { error } = await supabaseClient
+                .from("ai_product_costs")
+                .insert({
+                    item_code: itemCode,
+                    product_name: name,
+                    standard_cost: standardCost
+                });
+
+            if (error) throw error;
+        }
+
         alert(
             product
-                ? "AI product updated successfully."
-                : "AI product added successfully."
+                ? "AI product and Standard Cost saved successfully."
+                : "AI product and Standard Cost added successfully."
         );
+
+        closeAIProductModal();
 
         await loadAIProducts();
         await loadInventory();
@@ -803,17 +971,60 @@ async function editAIProduct(product = null) {
 
         console.error("AI product save error:", error);
 
-        alert(
-            error.message || "Unable to save AI product."
-        );
+        alert(error.message || "Unable to save AI product.");
+
+    } finally {
+
+        saveButton.disabled = false;
+
+        saveButton.textContent = editingAIProduct
+            ? "Save Changes"
+            : "Add Product";
     }
 }
+
+
+/* MODAL EVENTS */
+
+document.getElementById("aiProductForm").addEventListener(
+    "submit",
+    saveAIProductFromModal
+);
+
+document.getElementById("closeAIProductModal").addEventListener(
+    "click",
+    closeAIProductModal
+);
+
+document.getElementById("cancelAIProductModal").addEventListener(
+    "click",
+    closeAIProductModal
+);
+
+document.getElementById("aiProductModal").addEventListener(
+    "click",
+    function(event) {
+        if (event.target === this) {
+            closeAIProductModal();
+        }
+    }
+);
+
+document.addEventListener("keydown", function(event) {
+    if (
+        event.key === "Escape" &&
+        !document.getElementById("aiProductModal").hidden
+    ) {
+        closeAIProductModal();
+    }
+});
+
 
 
 /* AI PRODUCT BUTTONS */
 
 $("addAIProductButton").addEventListener("click", () => {
-    editAIProduct();
+    editAIProduct(product);
 });
 
 aiProductTableBody.addEventListener("click", event => {

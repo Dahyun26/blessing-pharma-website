@@ -1037,6 +1037,144 @@ td {
     color: var(--yellow);
 }
 
+
+/* AI PRODUCT EDIT MODAL */
+
+.ai-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    z-index: 9999;
+    overflow-y: auto;
+}
+
+.ai-modal-overlay[hidden] {
+    display: none;
+}
+
+.ai-modal-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 680px;
+    border-radius: 16px;
+    padding: 26px;
+    margin: auto;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+.ai-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+
+.ai-modal-header h2 {
+    margin: 0;
+    color: #086747;
+}
+
+.ai-modal-header p {
+    margin: 6px 0 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.ai-modal-close {
+    border: none;
+    background: none;
+    font-size: 30px;
+    cursor: pointer;
+    color: #666;
+}
+
+.ai-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.ai-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.ai-form-group label {
+    font-weight: 600;
+    font-size: 13px;
+    color: #333;
+}
+
+.ai-form-group input,
+.ai-form-group textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #d9e2dc;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.ai-form-group input:focus,
+.ai-form-group textarea:focus {
+    outline: none;
+    border-color: #086747;
+}
+
+.ai-form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+.ai-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.ai-cancel-btn,
+.ai-save-btn {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ai-cancel-btn {
+    background: #eeeeee;
+    color: #444;
+}
+
+.ai-save-btn {
+    background: #086747;
+    color: white;
+}
+
+.ai-save-btn:hover {
+    background: #0b8d58;
+}
+
+@media (max-width: 600px) {
+    .ai-modal-card {
+        padding: 20px;
+    }
+
+    .ai-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ai-form-group.full-width {
+        grid-column: auto;
+    }
+}
+
+
 /* RESPONSIVE */
 
 @media (max-width: 900px) {
